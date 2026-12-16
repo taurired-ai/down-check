@@ -5,7 +5,7 @@ the deployment on 1ms.dog (hostname, shell entry, probe timers) is in the privat
 
 ## The rule this tool exists for
 
-The verdict comes **only from our probes in Los Angeles, Tokyo and Shanghai** (that order everywhere). The service's own
+The verdict comes **only from our probes in Los Angeles, Nuremberg, Tokyo and Shanghai** (that order everywhere). The service's own
 status page is a link, not a factor. Never turn a probe failure or a refusal into "down":
 
 - `403`, `429`, `cf-mitigated: challenge`, a challenge page, a 5xx response → **unconfirmed** (grey dot), not offline.
@@ -67,12 +67,12 @@ another service's page. There is no state that renders an official verdict; do n
 1. `probe/` runs every 10 minutes on each machine and writes `latest.json` (plus `days/`) with per-service `t`, `h`,
    `up24`, `up7`, `out`. The probe tries the service's usual URL first and its own `alt` addresses only when that is
    not a definite answer (see above).
-2. `src/worker.js` fetches Los Angeles, Tokyo and Shanghai (`PROBE_LAX_URL`, `PROBE_TOKYO_URL`, `PROBE_SHANGHAI_URL`;
-   secrets, set with `wrangler secret put`, never in this repository), trims each with `src/data.mjs` (published ids,
-   last 144 samples only), caches 60 s, and keeps the last good copy for a week. Only when all three are missing does
-   it return 503; a source that is missing alone is `null` in the JSON. Secrets survive a deploy. There is no cron and
-   no KV.
-3. `src/series.mjs` builds one timeline per service from the three places: a ten-minute bucket is "answered" if any
+2. `src/worker.js` fetches Los Angeles, Nuremberg, Tokyo and Shanghai (`PROBE_LAX_URL`, `PROBE_NUREMBERG_URL`,
+   `PROBE_TOKYO_URL`, `PROBE_SHANGHAI_URL`; secrets, set with `wrangler secret put`, never in this repository), trims
+   each with `src/data.mjs` (published ids, last 144 samples only), caches 60 s, and keeps the last good copy for a
+   week. Only when all four are missing does it return 503; a source that is missing alone is `null` in the JSON.
+   Secrets survive a deploy. There is no cron and no KV.
+3. `src/series.mjs` builds one timeline per service from the four places: a ten-minute bucket is "answered" if any
    place answered, "unconfirmed" if nobody answered but somebody refused, and an interruption only when nobody answered.
    The Worker sends it as `merged`; the bar, the 24 h and 7 d figures, the interruption list and "recovered" all come
    from it, never from one place's own `up24`. Reading one place's number beside another place's state is how a page
@@ -106,7 +106,7 @@ The upstream data address never appears in a page (a test checks it). A 403/429 
   library, no axes.
 - Ten languages, every key and the same `{placeholders}` (`npm test`); no English fallback at runtime. Runtime strings
   are the `RUNTIME` set in `scripts/build.mjs`; everything else is written into the HTML.
-- Wording: conclusion first, short sentences, our machines by city (Los Angeles, Tokyo, Shanghai, in that order), "your
+- Wording: conclusion first, short sentences, our machines by city (Los Angeles, Nuremberg, Tokyo, Shanghai, in that order), "your
   network" not "China".
 - The brand and the header icons are never red; red means offline.
 
@@ -114,16 +114,16 @@ The upstream data address never appears in a page (a test checks it). A 403/429 
 
 - Worker `down-check`, `workers_dev = false`, `preview_urls = false`, no custom domain (the shell routes it).
 - `wrangler.toml` has assets + `main` only: no cron, no KV, no bindings.
-- Three probe addresses are the Worker secrets `PROBE_LAX_URL`, `PROBE_TOKYO_URL` and `PROBE_SHANGHAI_URL`, set in the
-  deployment (or `wrangler secret put`), never in this repository.
+- Four probe addresses are the Worker secrets `PROBE_LAX_URL`, `PROBE_NUREMBERG_URL`, `PROBE_TOKYO_URL` and
+  `PROBE_SHANGHAI_URL`, set in the deployment (or `wrangler secret put`), never in this repository.
 - `public/` is generated and git-ignored (2,320 pages). Do not commit it.
 - After deploying: the shell's `npm run check -- down`, `npm run mobile -- down`; check the live `/api/status.json`
-  has all three files (`losangeles`, `tokyo`, `shanghai`) and `v: 4`.
+  has all four files (`losangeles`, `nuremberg`, `tokyo`, `shanghai`) and `v: 5`.
 
 ## Known limits
 
 - A probe's file must be published where the Worker can read it (one env var each); a missing source shows as
-  "no data" on that place's row, and the other two still decide.
+  "no data" on that place's row, and the other three still decide.
 - The probe is on a 10-minute timer; a round takes about 48 s and 35 MB (see `probe/README.md`).
 - The service's own status page is a reference link only; it never changes the verdict.
 - The share link is the live page, not an encoded result: the card is a timestamped snapshot, the page shows the
